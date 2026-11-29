@@ -5,7 +5,7 @@ use App\Http\Controllers\AuthController;
 
 Route::redirect('/', '/login');
 
-// Route untuk pengguna yang belum login
+// Guest
 Route::middleware('guest')->group(function () {
 
     Route::get('/login', [AuthController::class, 'showLogin'])
@@ -17,8 +17,8 @@ Route::middleware('guest')->group(function () {
 
 });
 
-// Route untuk pengguna yang sudah login
-Route::middleware('auth')->group(function () {
+// Pengguna yang sudah login dan aktif
+Route::middleware(['auth', 'active-user'])->group(function () {
 
     Route::get('/dashboard', function () {
         return view('dashboard.index');
@@ -28,3 +28,30 @@ Route::middleware('auth')->group(function () {
         ->name('logout');
 
 });
+
+
+// Route sementara untuk pengujian lokal
+
+if (app()->environment('local')) {
+
+    Route::middleware(['auth', 'active-user'])->group(function () {
+
+        Route::get('/test-pemilik', function () {
+            return 'Akses Pemilik Berhasil';
+        })->middleware('role:pemilik');
+
+        Route::get('/test-persediaan', function () {
+            return 'Akses Persediaan Berhasil';
+        })->middleware('role:persediaan');
+
+        Route::get('/test-produksi', function () {
+            return 'Akses Produksi Berhasil';
+        })->middleware('role:produksi');
+
+        Route::get('/test-cogs', function () {
+            return 'Akses Laporan COGS Berhasil';
+        })->middleware('role:pemilik,produksi');
+
+    });
+}
+
