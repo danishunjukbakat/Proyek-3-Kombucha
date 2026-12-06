@@ -1,40 +1,110 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@extends('layouts.app')
 
-    <title>Dashboard - Salaras</title>
-</head>
+@section('title', 'Dashboard')
 
-<body>
+@section('content')
 
-    <h1>Dashboard Salaras</h1>
+    <div class="page-heading">
+        <h1>Dashboard</h1>
 
-    <h2>Selamat datang, {{ Auth::user()->name }}</h2>
+        <p>Selamat datang, {{ $user->name }}.</p>
+    </div>
 
-    <p>Email: {{ Auth::user()->email }}</p>
+    @if ($user->isPemilik())
 
-    <p>Role: {{ Auth::user()->role }}</p>
+        <div class="dashboard-grid">
 
-    @if (Auth::user()->role === 'pemilik')
-        <h3>Dashboard Pemilik</h3>
-        <p>Anda masuk sebagai Pemilik.</p>
+            <div class="summary-card">
+                <p>Pemasukan Bulan Ini</p>
+                <h2>—</h2>
+            </div>
 
-    @elseif (Auth::user()->role === 'persediaan')
-        <h3>Dashboard Persediaan</h3>
-        <p>Anda masuk sebagai Bagian Persediaan.</p>
+            <div class="summary-card">
+                <p>Pengeluaran Bulan Ini</p>
+                <h2>—</h2>
+            </div>
 
-    @elseif (Auth::user()->role === 'produksi')
-        <h3>Dashboard Produksi</h3>
-        <p>Anda masuk sebagai Bagian Produksi.</p>
+            <div class="summary-card">
+                <p>Selisih Kas</p>
+                <h2>—</h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Stok Menipis</p>
+                <h2>—</h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Status Batch</p>
+                <h2>—</h2>
+            </div>
+
+        </div>
+
+        <div class="panel">
+            <h3>Informasi Pemilik</h3>
+            <div class="empty-state">
+                Data persediaan, produksi, dan keuangan
+                akan ditampilkan setelah modul terintegrasi.
+            </div>
+        </div>
+
+    @elseif ($user->isPersediaan())
+
+        <div class="dashboard-grid">
+
+            <div class="summary-card">
+                <p>Total Item</p>
+                <h2>—</h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Stok Menipis</p>
+                <h2>—</h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Penerimaan Item</p>
+                <h2>—</h2>
+            </div>
+
+        </div>
+
+        <div class="panel">
+            <h3>Informasi Persediaan</h3>
+            <div class="empty-state">
+                Data akan tersedia setelah modul persediaan terintegrasi.
+            </div>
+        </div>
+
+    @elseif ($user->isProduksi())
+
+        <div class="dashboard-grid">
+
+            <div class="summary-card">
+                <p>Batch Draf</p>
+                <h2>—</h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Batch Diproses</p>
+                <h2>—</h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Batch Selesai</p>
+                <h2>—</h2>
+            </div>
+
+        </div>
+
+        <div class="panel">
+            <h3>Informasi Produksi</h3>
+            <div class="empty-state">
+                Data akan tersedia setelah modul produksi terintegrasi.
+            </div>
+        </div>
+
     @endif
 
-    <form action="{{ route('logout') }}" method="POST">
-        @csrf
-
-        <button type="submit">Logout</button>
-    </form>
-
-</body>
-</html>
+@endsection
