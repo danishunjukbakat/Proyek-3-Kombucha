@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\UserController;
 
 Route::redirect('/', '/login');
 
@@ -27,6 +28,20 @@ Route::middleware(['auth', 'active-user'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
+        // User Management
+    Route::middleware('role:pemilik')->group(function () {
+
+        Route::resource('users', UserController::class)
+            ->only([
+                'index',
+                'create',
+                'store',
+                'edit',
+                'update'
+            ]);
+
+    });
+    
 });
 
 

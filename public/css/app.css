@@ -291,3 +291,144 @@ body {
     }
 
 }
+
+
+/* User Management */
+
+.heading-action {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-edit {
+    display: inline-block;
+    text-decoration: none;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    padding: 11px 16px;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--sidebar);
+}
+
+.btn-secondary,
+.btn-edit {
+    background: #edf2ee;
+    color: var(--primary);
+}
+
+.btn-edit {
+    padding: 7px 12px;
+}
+
+.btn-secondary:hover,
+.btn-edit:hover {
+    background: #dce3de;
+}
+
+/* Table */
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.data-table th {
+    background: #edf2ee;
+    text-align: left;
+    padding: 14px;
+}
+
+.data-table td {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.data-table tbody tr:hover {
+    background: #f8faf8;
+}
+
+/* Account Status */
+
+.status-active,
+.status-inactive {
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.status-active {
+    background: #dcefe2;
+    color: #25613b;
+}
+
+.status-inactive {
+    background: #fce8e8;
+    color: #a12828;
+}
+
+/* Form */
+
+.form-panel {
+    max-width: 650px;
+}
+
+.form-panel .form-group {
+    margin-bottom: 20px;
+}
+
+.form-panel label {
+    display: block;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.form-panel input,
+.form-panel select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.form-panel input:focus,
+.form-panel select:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.field-error {
+    display: block;
+    color: #a12828;
+    font-size: 12px;
+    margin-top: 6px;
+}
