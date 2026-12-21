@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\ProfileController;
 
 Route::redirect('/', '/login');
 
@@ -27,6 +28,12 @@ Route::middleware(['auth', 'active-user'])->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
+
+    Route::get('/profile/password', [ProfileController::class, 'editPassword'])
+    ->name('profile.password.edit');
+
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+    ->name('profile.password.update');
 
         // User Management
     Route::middleware('role:pemilik')->group(function () {
