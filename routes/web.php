@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\BatchController;
 
 Route::redirect('/', '/login');
 
@@ -30,25 +31,26 @@ Route::middleware(['auth', 'active-user'])->group(function () {
         ->name('logout');
 
     Route::get('/profile/password', [ProfileController::class, 'editPassword'])
-    ->name('profile.password.edit');
+        ->name('profile.password.edit');
 
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
-    ->name('profile.password.update');
+        ->name('profile.password.update');
 
-        // User Management
     Route::middleware('role:pemilik')->group(function () {
-
         Route::resource('users', UserController::class)
-            ->only([
-                'index',
-                'create',
-                'store',
-                'edit',
-                'update'
-            ]);
-
+            ->only(['index', 'create', 'store', 'edit', 'update']);
     });
-    
+
+    Route::get('/batches', [BatchController::class, 'index'])->name('batches.index');
+    Route::get('/batches/create', [BatchController::class, 'create'])->name('batches.create')->middleware('role:produksi');
+    Route::post('/batches', [BatchController::class, 'store'])->name('batches.store')->middleware('role:produksi');
+    Route::get('/batches/{batch}', [BatchController::class, 'show'])->name('batches.show');
+    Route::get('/batches/{batch}/edit', [BatchController::class, 'edit'])->name('batches.edit')->middleware('role:produksi');
+    Route::put('/batches/{batch}', [BatchController::class, 'update'])->name('batches.update')->middleware('role:produksi');
+    Route::delete('/batches/{batch}', [BatchController::class, 'destroy'])->name('batches.destroy')->middleware('role:produksi');
+    Route::post('/batches/{batch}/submit', [BatchController::class, 'submit'])->name('batches.submit')->middleware('role:produksi');
+    Route::post('/batches/{batch}/cancel', [BatchController::class, 'cancel'])->name('batches.cancel');
+    Route::post('/batches/{batch}/complete', [BatchController::class, 'complete'])->name('batches.complete')->middleware('role:produksi');
 });
 
 
