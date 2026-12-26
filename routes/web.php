@@ -53,6 +53,7 @@ Route::middleware(['auth', 'active-user'])->group(function () {
     Route::post('/batches/{batch}/complete', [BatchController::class, 'complete'])->name('batches.complete')->middleware('role:produksi');
 });
 
+require __DIR__ . '/inventori.php';
 
 // Route sementara untuk pengujian lokal
 

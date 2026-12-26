@@ -1,8 +1,11 @@
 <?php
+use Illuminate\Support\Facades\Route;
 
 $files = glob(__DIR__ . '/inventori/*.php') ?: [];
 sort($files);
 
-foreach ($files as $file) {
-    require $file;
-}
+Route::middleware('active-user')->group(function () use ($files) {
+    foreach ($files as $file) {
+        require $file;
+    }
+});
