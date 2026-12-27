@@ -307,4 +307,34 @@ class BatchTest extends TestCase
 
         $this->assertSame(BatchStatus::Draf, $batch->fresh()->status);
     }
+
+    /**
+     * Regresi bug sisa cadangan (diperbaiki 399e97e): pemakaian aktual lebih kecil
+     * dari rencana, sisa cadangan harus dilepas, bukan menggantung di lot.
+     */
+    public function test_sisa_cadangan_dilepas_kalau_aktual_lebih_kecil_dari_rencana(): void
+    {
+        $lot = $this->stok($this->gula, 10, 1000, 'RM-SUG-001');
+        $this->stok($this->botol, 20, 1200, 'PKG-BTL150-001');
+        $this->stok($this->label, 20, 240, 'LBL-LBL-001');
+        $produk = $this->produk();
+
+        // Rencana gula 6 kg, aktual hanya 4 kg, sisa cadangan 2 kg harus lepas.
+        $batch = $this->buatDraf([$this->gula->id => 6, $this->botol->id => 10, $this->label->id => 10]);
+        $this->ajukan($batch);
+        $this->assertEquals(6, $lot->fresh()->qty_reserved);
+
+        $this->selesaikan($batch, [
+            $this->gula->id => 4, $this->botol->id => 10, $this->label->id => 10,
+        ], [$produk->id => 10])->assertSessionHasNoErrors();
+
+        $lot->refresh();
+        $this->assertSame(BatchStatus::Selesai, $batch->fresh()->status);
+        $this->assertEquals(4, $lot->qty_used);
+        $this->assertEquals(0, $lot->qty_reserved);
+        $this->assertEquals(6, $lot->qtyAvailable());
+        $this->assertEquals(2, StockMovement::where('batch_id', $batch->id)
+            ->where('purchase_lot_id', $lot->id)
+            ->where('type', StockMovement::TYPE_RELEASE)->sum('qty'));
+    }
 }
