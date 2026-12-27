@@ -51,6 +51,8 @@ Route::middleware(['auth', 'active-user'])->group(function () {
     Route::post('/batches/{batch}/submit', [BatchController::class, 'submit'])->name('batches.submit')->middleware('role:produksi');
     Route::post('/batches/{batch}/cancel', [BatchController::class, 'cancel'])->name('batches.cancel');
     Route::post('/batches/{batch}/complete', [BatchController::class, 'complete'])->name('batches.complete')->middleware('role:produksi');
+
+    require __DIR__ . '/inventori.php';
 });
 
 
