@@ -118,6 +118,8 @@
 
         @include('batches._aksi', ['batch' => $batch])
 
+        @include('batches._selesai', ['batch' => $batch, 'products' => $products])
+
         @if ($batch->outputs->isNotEmpty())
             <h2 class="h5 mt-3">Hasil Produksi</h2>
             <div class="table-responsive">
