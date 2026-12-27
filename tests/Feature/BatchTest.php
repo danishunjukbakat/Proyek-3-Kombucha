@@ -119,4 +119,40 @@ class BatchTest extends TestCase
 
         $this->assertSame(0, Batch::count());
     }
+
+    /** FR-07/AC-10: ajukan dengan stok cukup -> Diproses dan stok dicadangkan FIFO. */
+    public function test_ajukan_batch_stok_cukup_mencadangkan_stok(): void
+    {
+        $lotTua = $this->stok($this->gula, 3, 1000, 'RM-SUG-001', '2026-12-01');
+        $lotMuda = $this->stok($this->gula, 5, 2000, 'RM-SUG-002', '2026-12-10');
+        $batch = $this->buatDraf([$this->gula->id => 4]);
+
+        $this->ajukan($batch);
+
+        $this->assertSame(BatchStatus::Diproses, $batch->fresh()->status);
+        // Cadangan diambil dari lot tertua dulu: 3 dari lot tua, 1 dari lot muda.
+        $this->assertEquals(3, $lotTua->fresh()->qty_reserved);
+        $this->assertEquals(1, $lotMuda->fresh()->qty_reserved);
+        $this->assertEquals(4, StockMovement::where('batch_id', $batch->id)
+            ->where('type', StockMovement::TYPE_RESERVE)->sum('qty'));
+    }
+
+    /** BR-01/AC-11: satu item kurang, seluruh pengajuan ditolak, tidak ada cadangan sebagian. */
+    public function test_ajukan_batch_stok_kurang_ditolak_tanpa_cadangan(): void
+    {
+        $lotGula = $this->stok($this->gula, 10, 1000, 'RM-SUG-001');
+        $lotBotol = $this->stok($this->botol, 5, 1200, 'PKG-BTL150-001');
+        // Gula cukup, botol kurang (rencana 10, stok 5).
+        $batch = $this->buatDraf([$this->gula->id => 2, $this->botol->id => 10]);
+
+        $this->actingAs($this->produksi)
+            ->from(route('batches.show', $batch))
+            ->post(route('batches.submit', $batch))
+            ->assertSessionHasErrors('stok');
+
+        $this->assertSame(BatchStatus::Draf, $batch->fresh()->status);
+        $this->assertEquals(0, $lotGula->fresh()->qty_reserved);
+        $this->assertEquals(0, $lotBotol->fresh()->qty_reserved);
+        $this->assertSame(0, StockMovement::where('batch_id', $batch->id)->count());
+    }
 }
