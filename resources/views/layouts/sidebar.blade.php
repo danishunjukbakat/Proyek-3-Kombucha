@@ -10,9 +10,9 @@
         ['Harga Jual', 'products.index', ['pemilik', 'produksi']],
         ['Penjualan', 'sales.index', ['pemilik']],
         ['Pengeluaran', 'expenses.index', ['pemilik']],
-        ['Laporan COGS', 'reports.cogs', ['pemilik', 'produksi']],
-        ['Laporan Keuangan', 'reports.finance', ['pemilik']],
-        ['Laporan Stok', 'reports.stock', ['pemilik', 'persediaan', 'produksi']],
+        ['Laporan COGS', 'reports.cogs.index', ['pemilik', 'produksi']],
+        ['Laporan Keuangan', 'reports.cash.index', ['pemilik']],
+        ['Laporan Stok', 'reports.stock.index', ['pemilik', 'persediaan', 'produksi']],
         ['Kelola Pengguna', 'users.index', ['pemilik']],
         ['Riwayat Perubahan', 'audit-logs.index', ['pemilik']],
     ];
