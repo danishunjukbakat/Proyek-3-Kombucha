@@ -116,6 +116,8 @@
             </table>
         </div>
 
+        @include('batches._aksi', ['batch' => $batch])
+
         @if ($batch->outputs->isNotEmpty())
             <h2 class="h5 mt-3">Hasil Produksi</h2>
             <div class="table-responsive">
