@@ -192,4 +192,119 @@ class BatchTest extends TestCase
 
         $this->assertSame(BatchStatus::Diproses, $batch->fresh()->status);
     }
+
+    private function selesaikan(Batch $batch, array $actuals, array $outputs)
+    {
+        return $this->actingAs($this->produksi)
+            ->from(route('batches.show', $batch))
+            ->post(route('batches.complete', $batch), [
+                'packed_liters' => 1.5,
+                'loss_tester_liters' => 0,
+                'end_liters' => 0,
+                'starter_liters' => 0,
+                'actuals' => $actuals,
+                'outputs' => $outputs,
+            ]);
+    }
+
+    /**
+     * FR-09/BR-05/AC-15: selesaikan batch memakai FIFO lot tertua dulu,
+     * biaya per lot, kode produksi terbentuk, batch Selesai terkunci (BR-02).
+     */
+    public function test_selesaikan_batch_fifo_kode_produksi_dan_terkunci(): void
+    {
+        $lotTua = $this->stok($this->gula, 3, 1000, 'RM-SUG-001', '2026-12-01');
+        $lotMuda = $this->stok($this->gula, 3, 2000, 'RM-SUG-002', '2026-12-10');
+        $this->stok($this->botol, 20, 1200, 'PKG-BTL150-001');
+        $this->stok($this->label, 20, 240, 'LBL-LBL-001');
+        $produk = $this->produk();
+
+        $batch = $this->buatDraf([$this->gula->id => 4, $this->botol->id => 10, $this->label->id => 10]);
+        $this->ajukan($batch);
+
+        $this->selesaikan($batch, [
+            $this->gula->id => 4, $this->botol->id => 10, $this->label->id => 10,
+        ], [$produk->id => 10])->assertSessionHasNoErrors();
+
+        $batch->refresh();
+        $this->assertSame(BatchStatus::Selesai, $batch->status);
+        $this->assertNotNull($batch->completed_at);
+        // FIFO: 3 kg dari lot tua @1000, 1 kg dari lot muda @2000.
+        $this->assertEquals(3, $lotTua->fresh()->qty_used);
+        $this->assertEquals(1, $lotMuda->fresh()->qty_used);
+        $biayaGula = $batch->items()->where('item_id', $this->gula->id)->first()->cost;
+        $this->assertEquals(5000, $biayaGula);
+        // Total biaya = gula 5000 + botol 12000 + label 2400.
+        $this->assertEquals(19400, $batch->total_cost);
+
+        $output = $batch->outputs()->firstOrFail();
+        $this->assertSame('B1-150-ORI', $output->production_code);
+        $this->assertSame(10, $output->qty_units);
+
+        // BR-02: batch Selesai terkunci, edit dan hapus ditolak.
+        $this->actingAs($this->produksi)->get(route('batches.edit', $batch))->assertForbidden();
+        $this->actingAs($this->produksi)->delete(route('batches.destroy', $batch))->assertForbidden();
+        $this->assertDatabaseHas('batches', ['id' => $batch->id, 'status' => 'Selesai']);
+    }
+
+    /**
+     * FR-10/AC-17: COGS per botol = biaya bahan per mL x ukuran + kemasan + label.
+     * Contoh requirement: bahan Rp3,50/mL, botol 150 mL Rp1.200, label Rp240,
+     * harga jual Rp10.000 -> COGS Rp1.965, margin 80,35%.
+     */
+    public function test_selesaikan_batch_cogs_dan_margin_sesuai_ac17(): void
+    {
+        // 10 botol x 150 mL = 1500 mL; biaya bahan harus 1500 x 3,50 = Rp5.250.
+        $this->stok($this->gula, 10, 1000, 'RM-SUG-001');
+        $this->stok($this->botol, 20, 1200, 'PKG-BTL150-001');
+        $this->stok($this->label, 20, 240, 'LBL-LBL-001');
+        $produk = $this->produk();
+
+        $batch = $this->buatDraf([$this->gula->id => 5.25, $this->botol->id => 10, $this->label->id => 10]);
+        $this->ajukan($batch);
+
+        $this->selesaikan($batch, [
+            $this->gula->id => 5.25, $this->botol->id => 10, $this->label->id => 10,
+        ], [$produk->id => 10])->assertSessionHasNoErrors();
+
+        $output = $batch->fresh()->outputs()->firstOrFail();
+        $this->assertEqualsWithDelta(3.5, (float) $output->rm_cost_per_ml, 0.0001);
+        $this->assertEquals(1965, $output->cogs_per_unit);
+        $this->assertEquals(10000, $output->selling_price_snapshot);
+        $this->assertEquals(80.35, $output->margin_percent);
+    }
+
+    /** BR-06/AC-13: kemasan dan label terpakai harus sama dengan total botol dikemas. */
+    public function test_selesaikan_batch_kemasan_tidak_sama_botol_ditolak(): void
+    {
+        $this->stok($this->gula, 10, 1000, 'RM-SUG-001');
+        $this->stok($this->botol, 20, 1200, 'PKG-BTL150-001');
+        $this->stok($this->label, 20, 240, 'LBL-LBL-001');
+        $produk = $this->produk();
+
+        $batch = $this->buatDraf([$this->gula->id => 2, $this->botol->id => 10, $this->label->id => 10]);
+        $this->ajukan($batch);
+
+        // Botol dikemas 10, tapi kemasan terpakai dicatat 9.
+        $this->selesaikan($batch, [
+            $this->gula->id => 2, $this->botol->id => 9, $this->label->id => 10,
+        ], [$produk->id => 10])->assertSessionHasErrors('outputs');
+
+        $this->assertSame(BatchStatus::Diproses, $batch->fresh()->status);
+        $this->assertSame(0, $batch->outputs()->count());
+    }
+
+    /** AC-14: batch Draf yang belum diajukan tidak bisa langsung diselesaikan. */
+    public function test_selesaikan_draf_yang_belum_diajukan_ditolak(): void
+    {
+        $this->stok($this->gula, 10, 1000, 'RM-SUG-001');
+        $produk = $this->produk(['packaging_item_id' => null, 'label_item_id' => null]);
+        $batch = $this->buatDraf([$this->gula->id => 2]);
+
+        // Policy complete hanya untuk Diproses, jadi ditolak 403 sebelum masuk service.
+        $this->selesaikan($batch, [$this->gula->id => 2], [$produk->id => 10])
+            ->assertForbidden();
+
+        $this->assertSame(BatchStatus::Draf, $batch->fresh()->status);
+    }
 }
