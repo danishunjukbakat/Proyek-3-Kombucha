@@ -6,11 +6,14 @@ use App\Models\User;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Gate;
 
 class UserController extends Controller
 {
     public function index()
     {
+        Gate::authorize('viewAny', User::class);
+
         $users = User::orderBy('name')->get();
 
         return view('users.index', compact('users'));
@@ -18,6 +21,8 @@ class UserController extends Controller
 
     public function create()
     {
+        Gate::authorize('create', User::class);
+
         return view('users.create');
     }
 
@@ -32,6 +37,8 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
+        Gate::authorize('update', $user);
+        
         return view('users.edit', compact('user'));
     }
 

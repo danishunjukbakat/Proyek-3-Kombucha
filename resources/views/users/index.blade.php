@@ -10,10 +10,11 @@
             <h1>Kelola Pengguna</h1>
             <p>Kelola akun dan hak akses pengguna aplikasi.</p>
         </div>
-
+    @can('create', \App\Models\User::class)
         <a href="{{ route('users.create') }}" class="btn-primary">
             + Tambah Pengguna
         </a>
+    @endcan
 
     </div>
 
@@ -65,10 +66,12 @@
                             </td>
 
                             <td>
+                                @can('update', $user)
                                 <a href="{{ route('users.edit', $user) }}"
                                    class="btn-edit">
                                     Edit
                                 </a>
+                                @endcan
                             </td>
 
                         </tr>
