@@ -73,23 +73,37 @@ class StockService
         }
     }
 
-    /** Lepas semua cadangan batch (dipakai saat batch dibatalkan / dikembalikan ke Draf). */
+    /**
+     * Lepas sisa cadangan batch yang belum terpakai.
+     * Dipakai saat batch dibatalkan dan di akhir complete(), supaya cadangan
+     * yang tidak jadi dipakai (aktual < rencana) tidak menggantung.
+     */
     public function release(Batch $batch, ?int $userId = null): void
     {
         $reserves = StockMovement::where('batch_id', $batch->id)
             ->where('type', StockMovement::TYPE_RESERVE)
-            ->lockForUpdate()->get();
+            ->lockForUpdate()->get()
+            ->groupBy('purchase_lot_id');
 
-        foreach ($reserves as $move) {
-            $lot = PurchaseLot::lockForUpdate()->find($move->purchase_lot_id);
+        foreach ($reserves as $lotId => $moves) {
+            $sudahKeluar = (float) StockMovement::where('batch_id', $batch->id)
+                ->where('purchase_lot_id', $lotId)
+                ->whereIn('type', [StockMovement::TYPE_RELEASE, StockMovement::TYPE_OUT])
+                ->sum('qty');
+            $sisa = (float) $moves->sum('qty') - $sudahKeluar;
+            if ($sisa <= 0.0005) continue;
+
+            $lot = PurchaseLot::lockForUpdate()->find($lotId);
             if (!$lot) continue;
-            $lot->decrement('qty_reserved', min((float) $move->qty, (float) $lot->qty_reserved));
+            $lepas = min($sisa, (float) $lot->qty_reserved);
+            if ($lepas <= 0) continue;
+            $lot->decrement('qty_reserved', $lepas);
             StockMovement::create([
                 'purchase_lot_id' => $lot->id,
                 'batch_id' => $batch->id,
                 'type' => StockMovement::TYPE_RELEASE,
-                'qty' => $move->qty,
-                'unit_cost' => $move->unit_cost,
+                'qty' => $lepas,
+                'unit_cost' => $moves->first()->unit_cost,
                 'moved_at' => now(),
                 'created_by' => $userId,
             ]);
