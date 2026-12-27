@@ -155,4 +155,41 @@ class BatchTest extends TestCase
         $this->assertEquals(0, $lotBotol->fresh()->qty_reserved);
         $this->assertSame(0, StockMovement::where('batch_id', $batch->id)->count());
     }
+
+    /** FR-07/AC-12: batalkan batch Diproses melepas cadangan penuh, stok tersedia kembali. */
+    public function test_batalkan_batch_diproses_melepas_cadangan(): void
+    {
+        $lot = $this->stok($this->gula, 10, 1000, 'RM-SUG-001');
+        $batch = $this->buatDraf([$this->gula->id => 4]);
+        $this->ajukan($batch);
+        $this->assertEquals(4, $lot->fresh()->qty_reserved);
+
+        $this->actingAs($this->produksi)
+            ->from(route('batches.show', $batch))
+            ->post(route('batches.cancel', $batch), ['cancel_reason' => 'Rencana berubah'])
+            ->assertSessionHasNoErrors();
+
+        $batch->refresh();
+        $this->assertSame(BatchStatus::Dibatalkan, $batch->status);
+        $this->assertSame('Rencana berubah', $batch->cancel_reason);
+        $this->assertEquals(0, $lot->fresh()->qty_reserved);
+        $this->assertEquals(10, $lot->fresh()->qtyAvailable());
+        $this->assertEquals(4, StockMovement::where('batch_id', $batch->id)
+            ->where('type', StockMovement::TYPE_RELEASE)->sum('qty'));
+    }
+
+    /** Batal tanpa alasan ditolak, status tidak berubah. */
+    public function test_batalkan_batch_tanpa_alasan_ditolak(): void
+    {
+        $this->stok($this->gula, 10, 1000, 'RM-SUG-001');
+        $batch = $this->buatDraf([$this->gula->id => 4]);
+        $this->ajukan($batch);
+
+        $this->actingAs($this->produksi)
+            ->from(route('batches.show', $batch))
+            ->post(route('batches.cancel', $batch), [])
+            ->assertSessionHasErrors('cancel_reason');
+
+        $this->assertSame(BatchStatus::Diproses, $batch->fresh()->status);
+    }
 }
