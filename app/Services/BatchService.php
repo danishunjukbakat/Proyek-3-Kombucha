@@ -132,6 +132,9 @@ class BatchService
                 $totalCost += $cost;
             }
 
+            // Lepas sisa cadangan yang tidak terpakai (aktual < rencana).
+            $this->stock->release($batch, $userId);
+
             // Simpan hasil produksi dan kode produksi per ukuran.
             $batch->outputs()->delete();
             foreach ($products as $product) {
