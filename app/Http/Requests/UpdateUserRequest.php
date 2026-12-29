@@ -4,12 +4,16 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Models\User;
 
 class UpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isPemilik() === true;
+        $account = $this->route('user');
+
+    return $account instanceof User
+        && $this->user()?->can('update', $account) === true;
     }
 
     public function rules(): array
