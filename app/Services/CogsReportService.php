@@ -38,7 +38,7 @@ class CogsReportService
             ->orderBy("b.{$date}")->orderBy("b.{$code}")->orderBy('o.production_code')
             ->selectRaw("o.batch_id, b.{$code} AS batch_no, b.{$date} AS batch_date")
             ->selectRaw('o.production_code, o.qty_units, o.rm_cost_per_ml, o.cogs_per_unit, o.selling_price_snapshot, o.margin_percent')
-            ->selectRaw('p.name AS product_name, p.variant, p.size_ml, p.package_item_id, p.label_item_id')
+            ->selectRaw('p.name AS product_name, p.variant, p.size_ml, p.packaging_item_id, p.label_item_id')
             ->get();
 
         $batchTotals = $this->batchTotalCosts($rows->pluck('batch_id')->unique()->all());
